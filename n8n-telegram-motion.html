@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+<title>n8n Telegram Automation</title>
+<style>
+  :root{--navy:#071323;--navy2:#0b1d31;--blue:#2AABEE;--green:#39c481;--white:#f4f8fc;--muted:#94abc0;--line:rgba(255,255,255,.12)}
+  *{box-sizing:border-box} html,body{margin:0;min-height:100%;background:#020810;color:var(--white);font-family:"Cairo",Tahoma,Arial,sans-serif}
+  body{display:grid;place-items:center;overflow:hidden}
+  .stage{position:relative;width:min(100vw,56.25vh);height:min(177.7778vw,100vh);min-height:420px;overflow:hidden;background:radial-gradient(circle at 50% 18%,#12395b 0,#071323 38%,#040b14 100%);isolation:isolate}
+  .stage:before{content:"";position:absolute;inset:-20%;background:radial-gradient(circle at 28% 68%,rgba(42,171,238,.16),transparent 26%),radial-gradient(circle at 82% 42%,rgba(57,196,129,.1),transparent 22%);filter:blur(28px);animation:ambient 8s ease-in-out infinite alternate}
+  .grid{position:absolute;inset:0;opacity:.17;background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,transparent,black 22%,black 80%,transparent)}
+  .brand{position:absolute;top:5.5%;left:0;right:0;text-align:center;letter-spacing:.12em;font-size:clamp(9px,2.3vw,13px);color:#b9d2e7;opacity:.8;font-weight:700}
+  .brand b{color:var(--blue)}
+  .headline{position:absolute;top:9%;left:9%;right:9%;text-align:center;font-size:clamp(22px,6vw,38px);line-height:1.35;font-weight:800;z-index:5}
+  .headline span,.caption span,.node-label span,.reply-text span{display:inline-block;opacity:0;transform:translateY(18px) scale(.96);filter:blur(3px);transition:none}
+  .phone{position:absolute;left:50%;top:29%;width:57%;aspect-ratio:.52;transform:translateX(-50%);border:5px solid #2b4b66;border-radius:30px;background:#091a2a;box-shadow:0 22px 60px rgba(0,0,0,.46),0 0 0 1px rgba(255,255,255,.08) inset;z-index:3;overflow:hidden}
+  .phone:before{content:"";position:absolute;top:9px;left:50%;width:28%;height:5px;transform:translateX(-50%);border-radius:8px;background:#29445a}
+  .phone-screen{position:absolute;inset:15% 7% 7%;display:flex;flex-direction:column;gap:10px;justify-content:flex-end;overflow:hidden}
+  .bubble{max-width:88%;padding:9px 11px;border-radius:14px;font-size:clamp(9px,2.5vw,14px);line-height:1.45;opacity:0;transform:translateY(22px) scale(.8);box-shadow:0 4px 12px rgba(0,0,0,.22)}
+  .bubble.in{align-self:flex-start;background:#172f45;border-bottom-left-radius:4px}.bubble.out{align-self:flex-end;background:#15577b;border-bottom-right-radius:4px}
+  .bubble.show{animation:bubbleIn .55s cubic-bezier(.2,1.5,.35,1) forwards}
+  .telegram-dot{position:absolute;left:50%;top:47%;width:18px;height:18px;margin:-9px;z-index:8;border-radius:50%;background:var(--blue);box-shadow:0 0 0 0 rgba(42,171,238,.8),0 0 24px var(--blue);opacity:0;transform:scale(.2)}
+  .telegram-dot:after{content:"";position:absolute;inset:5px;border:1px solid #fff;border-top-color:transparent;border-left-color:transparent;transform:rotate(45deg);opacity:.8}
+  .flow{position:absolute;inset:0;z-index:4;opacity:0;transform:scale(.92)}
+  .flow-line{position:absolute;left:18%;right:18%;top:51%;height:2px;background:linear-gradient(90deg,transparent,var(--blue),var(--green),var(--blue),transparent);box-shadow:0 0 13px var(--blue)}
+  .flow-line:after{content:"";position:absolute;top:50%;left:0;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:0 0 15px var(--blue);transform:translate(-50%,-50%);animation:travel 2.3s linear infinite}
+  .node{position:absolute;top:45%;width:20%;aspect-ratio:1;border-radius:17px;background:#10263a;border:2px solid #33546c;display:grid;place-items:center;box-shadow:0 12px 25px rgba(0,0,0,.35),0 0 20px rgba(42,171,238,.16);transform:scale(.55);opacity:0}
+  .node.one{left:9%}.node.two{left:40%;border-color:#2aabee}.node.three{right:9%}
+  .node.sheet{border-color:var(--green);box-shadow:0 0 24px rgba(57,196,129,.25)}
+  .node svg{width:45%;height:45%}.node-label{position:absolute;top:calc(100% + 13px);left:50%;width:180%;transform:translateX(-50%);text-align:center;font-size:clamp(10px,2.8vw,15px);font-weight:800;white-space:nowrap;color:#eaf5fc}
+  .caption{position:absolute;left:8%;right:8%;bottom:12%;text-align:center;z-index:6;font-size:clamp(18px,5vw,30px);font-weight:800;line-height:1.5}
+  .reply{position:absolute;left:50%;top:27%;width:57%;aspect-ratio:.52;transform:translateX(-50%) scale(.9);border:5px solid #2b4b66;border-radius:30px;background:#091a2a;box-shadow:0 22px 60px rgba(0,0,0,.46);opacity:0;z-index:5;overflow:hidden}
+  .reply .bubble{position:absolute;left:9%;right:auto;bottom:18%;max-width:82%}
+  .reply-text{position:absolute;left:8%;right:8%;bottom:8%;text-align:center;font-size:clamp(17px,4.5vw,27px);font-weight:800;line-height:1.45;z-index:7}
+  .controls{position:absolute;left:0;right:0;bottom:4%;display:flex;justify-content:center;gap:10px;z-index:20;transition:opacity .25s}
+  button{border:1px solid rgba(255,255,255,.2);background:rgba(16,38,58,.9);color:var(--white);border-radius:999px;padding:11px 18px;font:700 clamp(12px,3vw,15px) inherit;cursor:pointer;box-shadow:0 8px 20px rgba(0,0,0,.25)}
+  button.primary{background:var(--blue);color:#03111e;border-color:transparent}button:active{transform:scale(.96)}
+  .playing .controls{opacity:0;pointer-events:none}
+  .playing .phone{animation:phoneLift 3s both}.playing .bubble:nth-child(1){animation-delay:.3s}.playing .bubble:nth-child(2){animation-delay:.9s}.playing .bubble:nth-child(3){animation-delay:1.5s}
+  .playing .bubble.show{animation-play-state:running}
+  .playing .telegram-dot{animation:dotPath 4s cubic-bezier(.65,0,.25,1) 4.2s forwards}
+  .playing .flow{animation:flowIn .7s ease 6s forwards}.playing .node{animation:nodePop .65s cubic-bezier(.2,1.4,.35,1) 6.5s forwards}.playing .node.two{animation-delay:8.5s}.playing .node.three{animation-delay:10.5s}
+  .playing .node-label span{animation:wordIn .55s cubic-bezier(.2,1.3,.35,1) forwards}.playing .node.one .node-label span{animation-delay:7s}.playing .node.two .node-label span{animation-delay:9s}.playing .node.three .node-label span{animation-delay:11s}
+  .playing .caption span:nth-child(1){animation:wordIn .6s ease 0s forwards}.playing .caption span:nth-child(2){animation:wordIn .6s ease .13s forwards}.playing .caption span:nth-child(3){animation:wordIn .6s ease .26s forwards}
+  .playing .reply{animation:replyIn .8s cubic-bezier(.2,1.3,.35,1) 11.8s forwards}.playing .reply .bubble{animation:bubbleIn .6s cubic-bezier(.2,1.4,.35,1) 12.35s forwards}.playing .reply-text span{animation:wordIn .55s cubic-bezier(.2,1.3,.35,1) 13s forwards}
+  @keyframes ambient{to{transform:translate(4%, -3%) scale(1.12)}} @keyframes phoneLift{0%,22%{transform:translateX(-50%) scale(1)}34%{transform:translateX(-50%) scale(.78) translateY(-10%);opacity:.15}100%{transform:translateX(-50%) scale(.78) translateY(-10%);opacity:0}}
+  @keyframes bubbleIn{to{opacity:1;transform:translateY(0) scale(1)}} @keyframes dotPath{0%{opacity:1;transform:translate(-210%,-20%) scale(.4)}20%{opacity:1;transform:translate(-210%,-20%) scale(1.15)}100%{opacity:1;transform:translate(0,55%) scale(.75)}} @keyframes flowIn{to{opacity:1;transform:scale(1)}} @keyframes nodePop{to{opacity:1;transform:scale(1)}} @keyframes travel{to{left:100%}} @keyframes wordIn{to{opacity:1;transform:translateY(0) scale(1);filter:blur(0)}} @keyframes replyIn{to{opacity:1;transform:translateX(-50%) scale(1)}}
+  @media (prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+</style>
+</head>
+<body>
+<main class="stage" id="stage" aria-label="n8n Telegram automation motion design">
+  <div class="grid"></div><div class="brand"><b>n8n</b> × TELEGRAM AUTOMATION</div>
+  <div class="headline" id="headline"><span>رسايل</span> <span>العملا</span> <span>كتير</span> <span>ومش</span> <span>ملاحق؟</span></div>
+  <section class="phone" id="phone"><div class="phone-screen">
+    <div class="bubble in">عايز أحجز كشف</div><div class="bubble in">ممكن أغير المعاد؟</div><div class="bubble in">محتاج أكلم الدكتور</div>
+  </div></section>
+  <div class="telegram-dot"></div>
+  <section class="flow">
+    <div class="flow-line"></div>
+    <div class="node one sheet"><svg viewBox="0 0 24 24" fill="none"><rect x="4" y="3" width="16" height="18" rx="2" fill="#39c481"/><path d="M8 8h8M8 12h8M8 16h5" stroke="#071323" stroke-width="1.7" stroke-linecap="round"/></svg><div class="node-label"><span>حفظنا الرسالة</span><br><span>في الشيت</span></div></div>
+    <div class="node two"><svg viewBox="0 0 24 24" fill="none"><path d="M5 6h14M5 12h14M5 18h9" stroke="#2AABEE" stroke-width="2" stroke-linecap="round"/><circle cx="18" cy="18" r="3" fill="#2AABEE"/></svg><div class="node-label"><span>رد تلقائي</span></div></div>
+    <div class="node three"><svg viewBox="0 0 24 24" fill="none"><path d="M4 5h16v11H9l-5 4V5Z" stroke="#2AABEE" stroke-width="1.7"/><path d="m8 10 2 2 5-5" stroke="#39c481" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><div class="node-label"><span>بلّغنا الفريق</span></div></div>
+  </section>
+  <section class="reply"><div class="bubble out">تمام يا فندم، طلبك عند الفريق</div></section>
+  <div class="reply-text"><span>سيب</span> <span>الرد</span> <span>علينا،</span> <span>وركّز</span> <span>في</span> <span>شغلك</span></div>
+  <div class="caption" id="caption"><span>أتمتة</span> <span>رسائلك</span> <span>بذكاء</span></div>
+  <div class="controls" id="controls"><button class="primary" id="play">تشغيل</button><button id="replay">إعادة التشغيل</button></div>
+</main>
+<script>
+(function(){
+  const stage=document.getElementById('stage'), play=document.getElementById('play'), replay=document.getElementById('replay');
+  const headline=[...document.querySelectorAll('#headline span')], bubbles=[...document.querySelectorAll('.phone .bubble')];
+  let timer;
+  function reset(){clearTimeout(timer);stage.classList.remove('playing');stage.classList.remove('done');headline.forEach(x=>{x.style.animation='none';x.offsetHeight;x.style.animation=''});bubbles.forEach(x=>x.classList.remove('show'));}
+  function start(){reset();stage.classList.add('playing');headline.forEach((x,i)=>x.style.animation=`wordIn .55s cubic-bezier(.2,1.3,.35,1) ${i*.12}s forwards`);bubbles.forEach(x=>x.classList.add('show'));timer=setTimeout(()=>stage.classList.add('done'),15000)}
+  play.addEventListener('click',start); replay.addEventListener('click',start);
+})();
+</script>
+</body>
+</html>
